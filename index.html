@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rupture OS – Six Impossible Worlds</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #00ff88;
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        #world-selector {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .world-btn {
+            background: #1a1a1a;
+            color: #00ff88;
+            border: 1px solid #00ff88;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .world-btn:hover {
+            background: #00ff88;
+            color: #0a0a0a;
+            transform: translateX(5px);
+        }
+
+        .world-btn.active {
+            background: #00ff88;
+            color: #0a0a0a;
+            font-weight: bold;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            display: none;
+        }
+
+        #controls.active {
+            display: block;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #00ff88;
+            font-size: 12px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            background: #1a1a1a;
+        }
+
+        .control-group button {
+            background: #1a1a1a;
+            color: #00ff88;
+            border: 1px solid #00ff88;
+            padding: 8px 16px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            margin-right: 10px;
+            margin-top: 5px;
+        }
+
+        .control-group button:hover {
+            background: #00ff88;
+            color: #0a0a0a;
+        }
+
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 20px;
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            max-width: 350px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        #info-panel h2 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+
+        #info-panel h3 {
+            color: #36cfc9;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        #info-panel p {
+            font-size: 11px;
+            line-height: 1.5;
+            color: #cccccc;
+            margin-bottom: 10px;
+        }
+
+        #info-panel kbd {
+            background: #1a1a1a;
+            border: 1px solid #00ff88;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 10px;
+        }
+
+        .principle-badge {
+            display: inline-block;
+            background: #1a1a1a;
+            border: 1px solid #36cfc9;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            color: #36cfc9;
+        }
+
+        #minimap {
+            position: absolute;
+            bottom: 140px;
+            left: 20px;
+            width: 200px;
+            height: 200px;
+            border: 2px solid #00ff88;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+        }
+
+        #phase-scope {
+            position: absolute;
+            bottom: 140px;
+            left: 240px;
+            width: 200px;
+            height: 200px;
+            border: 2px solid #00ff88;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            #world-selector {
+                max-width: 200px;
+                font-size: 12px;
+            }
+
+            #info-panel {
+                max-width: 250px;
+                font-size: 10px;
+            }
+
+            .world-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+        }
+
+        /* Mobile controls */
+        .mobile-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            display: none;
+            gap: 10px;
+            flex-direction: column;
+        }
+        
+        .mobile-btn {
+            width: 50px;
+            height: 50px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            color: #00ff88;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 12px rgba(0, 255, 136, 0.3);
+        }
+        
+        .mobile-btn:hover {
+            background: rgba(0, 255, 136, 0.2);
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(0, 255, 136, 0.5);
+        }
+        
+        .mobile-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0, 255, 136, 0.3);
+        }
+        
+        .mobile-btn.active {
+            background: rgba(0, 255, 136, 0.3);
+            border-color: #ff6b35;
+            color: #ff6b35;
+        }
+        
+        /* World selector mobile improvements */
+        #world-selector.collapsed {
+            transform: translateX(-100%);
+        }
+        
+        #world-selector {
+            transition: transform 0.3s ease-in-out;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+            
+            #world-selector {
+                width: 85%;
+                max-width: 300px;
+                box-shadow: 4px 0 20px rgba(0, 0, 0, 0.5);
+            }
+            
+            #info-panel {
+                right: 70px;
+                max-width: calc(100% - 90px);
+            }
+            
+            .world-btn {
+                padding: 14px 12px;
+                font-size: 0.9rem;
+                touch-action: manipulation;
+                -webkit-tap-highlight-color: transparent;
+            }
+            
+            .world-btn:active {
+                transform: translateX(5px);
+            }
+            
+            #controls {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            
+            #controls button {
+                flex: 1 1 calc(50% - 4px);
+                min-width: 0;
+                padding: 10px 8px;
+                font-size: 0.75rem;
+                touch-action: manipulation;
+            }
+            
+            #controls button:active {
+                transform: scale(0.95);
+            }
+        }
+        
+        @media (max-width: 480px) {
+            #world-selector {
+                width: 90%;
+            }
+            
+            #world-selector h2 {
+                font-size: 1.2rem;
+            }
+            
+            .world-btn {
+                padding: 14px 10px;
+            }
+            
+            .world-btn small {
+                font-size: 0.7rem;
+            }
+            
+            #info-panel {
+                right: 70px;
+                bottom: 10px;
+                top: auto;
+                max-height: 40vh;
+            }
+            
+            #info-panel h2 {
+                font-size: 1.2rem;
+            }
+            
+            #info-panel p {
+                font-size: 0.8rem;
+            }
+            
+            #controls {
+                padding: 8px;
+            }
+            
+            #controls button {
+                padding: 10px 6px;
+                font-size: 0.7rem;
+            }
+            
+            .mobile-controls {
+                top: 15px;
+                right: 15px;
+            }
+            
+            .mobile-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+        }
+
+        /* Landscape mobile optimization */
+        @media (max-width: 768px) and (orientation: landscape) {
+            #world-selector {
+                max-height: 100vh;
+                overflow-y: auto;
+                padding-bottom: 20px;
+            }
+            
+            .world-btn {
+                padding: 10px;
+                font-size: 0.85rem;
+            }
+            
+            #info-panel {
+                max-height: 80vh;
+            }
+        }
+        
+        /* Touch target improvements */
+        @media (hover: none) and (pointer: coarse) {
+            button {
+                min-height: 44px;
+            }
+            
+            .world-btn {
+                min-height: 54px;
+            }
+            
+            input[type="range"] {
+                height: 44px;
+            }
+        }
+
+        @media print {
+            body {
+                overflow: visible;
+            }
+            #world-selector, #controls, #minimap, #phase-scope, .mobile-controls {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Controls -->
+    <div class="mobile-controls">
+        <button id="menu-toggle" class="mobile-btn" title="Toggle Menu">
+            ☰
+        </button>
+        <button id="fullscreen-toggle" class="mobile-btn" title="Fullscreen">
+            ⛶
+        </button>
+        <button id="info-toggle" class="mobile-btn" title="Toggle Info">
+            ℹ
+        </button>
+    </div>
+    
+    <div id="canvas-container"></div>
+    
+    <div id="world-selector">
+        <h2 style="margin-bottom: 15px; color: #00ff88;">RUPTURE OS</h2>
+        
+        <div style="margin-bottom: 15px; padding: 10px; background: rgba(0, 255, 136, 0.1); border: 1px solid #00ff88; border-radius: 4px;">
+            <button id="autoplay-btn" style="width: 100%; padding: 10px; background: #00ff88; color: #0a0a0a; border: none; cursor: pointer; font-family: 'Courier New'; font-weight: bold; margin-bottom: 5px;">▶ BOOT SEQUENCE</button>
+            <button id="stop-autoplay-btn" style="width: 100%; padding: 8px; background: #333; color: #ff6b35; border: 1px solid #ff6b35; cursor: pointer; font-family: 'Courier New'; display: none;">⏹ HALT SYSTEM</button>
+            <div style="font-size: 10px; color: #00ff88; margin-top: 5px; text-align: center; font-family: 'Courier New';">7 worlds • ~90 seconds • Boot loader aesthetic</div>
+        </div>
+        
+        <button class="world-btn" data-world="mirror">🪞 MIRROR OS<br><small>As Above, So Below</small></button>
+        <button class="world-btn" data-world="tempo">⏱️ TEMPO OS<br><small>Speed Has Layers</small></button>
+        <button class="world-btn" data-world="scale">🔍 SCALE OS<br><small>Infinite Zoom</small></button>
+        <button class="world-btn" data-world="morph">🦅 MORPH OS<br><small>Form Follows Mutation</small></button>
+        <button class="world-btn" data-world="anomaly">⚡ ANOMALY OS<br><small>Break the Rhythm</small></button>
+        <button class="world-btn" data-world="light">💡 LIGHT OS<br><small>Walk the Metadata</small></button>
+        <button class="world-btn" data-world="archive">📚 ARCHIVE OS<br><small>Capsule the Culture</small></button>
+    </div>
+
+    <div id="info-panel">
+        <h2 id="world-title">Select a World</h2>
+        <div id="world-description"></div>
+    </div>
+
+    <div id="controls"></div>
+    
+    <canvas id="minimap"></canvas>
+    <canvas id="phase-scope"></canvas>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="intros.js"></script>
+    <script src="intro-recorder.js"></script>
+    <script src="core.js"></script>
+    <script src="mirror-os.js"></script>
+    <script src="tempo-os.js"></script>
+    <script src="scale-os.js"></script>
+    <script src="morph-os.js"></script>
+    <script src="anomaly-os.js"></script>
+    <script src="light-os.js"></script>
+    <script src="archive-os.js"></script>
+</body>
+</html>
